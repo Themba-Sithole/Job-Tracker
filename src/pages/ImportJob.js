@@ -1,18 +1,25 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../utils/api';
+import { useJobs } from '../context/JobsContext';
 import './ImportJob.css';
 
 const FIELDS = ['company', 'role', 'location', 'salary', 'deadline', 'techStack'];
 
 export default function ImportJob() {
   const navigate = useNavigate();
+  const { saveJob, selectJob, syncWorkflow } = useJobs();
   const fileRef = useRef();
   const [extracted, setExtracted] = useState(null);
   const [loading, setLoading] = useState(false);
   const [url, setUrl] = useState('');
   const [dragOver, setDragOver] = useState(false);
+  const [savedJobId, setSavedJobId] = useState(null);
+
+  useEffect(() => {
+    if (extracted) setSavedJobId(null);
+  }, [extracted]);
 
   const handleFile = async (file) => {
     if (!file?.type.startsWith('image/')) {
@@ -27,7 +34,7 @@ export default function ImportJob() {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       setExtracted(res.data.extracted);
-      toast.success('Job details extracted');
+      toast.success('Job details extracted — review and save');
     } catch (err) {
       toast.error(err.response?.data?.error || 'Screenshot extraction failed');
     } finally {
@@ -40,8 +47,8 @@ export default function ImportJob() {
     setLoading(true);
     try {
       const res = await api.post('/import/url', { url: url.trim() });
-      setExtracted(res.data.extracted);
-      toast.success('Job details extracted');
+      setExtracted({ ...res.data.extracted, sourceUrl: url.trim() });
+      toast.success('Job details extracted — review and save');
     } catch (err) {
       toast.error(err.response?.data?.error || 'URL extraction failed');
     } finally {
@@ -49,13 +56,16 @@ export default function ImportJob() {
     }
   };
 
-  const saveToBoard = async () => {
+  const saveAndContinue = async (nextPath) => {
     if (!extracted) return;
     setLoading(true);
     try {
-      await api.post('/import/save', { ...extracted, status: 'applied' });
-      toast.success('Job saved to your board!');
-      navigate('/board');
+      const job = await saveJob({ ...extracted, status: 'applied' });
+      setSavedJobId(job._id);
+      selectJob(job);
+      await syncWorkflow(job._id, { createContact: !!job.recruiterName, createReminders: true });
+      toast.success('Job saved — synced across all tabs');
+      if (nextPath) navigate(nextPath);
     } catch (err) {
       toast.error(err.response?.data?.error || 'Failed to save');
     } finally {
@@ -66,7 +76,7 @@ export default function ImportJob() {
   return (
     <div>
       <h1 className="page-title">Import Job</h1>
-      <p className="page-subtitle">Upload a screenshot, paste a URL, or enter details manually</p>
+      <p className="page-subtitle">Import once — AI, CV, contacts, and reminders pick it up automatically</p>
 
       <div className="import-wrap">
         <div
@@ -96,25 +106,38 @@ export default function ImportJob() {
 
         {extracted && (
           <div className="extract-result">
-            <p style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-secondary)', marginBottom: 10 }}>Extracted job details</p>
+            <p style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-secondary)', marginBottom: 10 }}>
+              {savedJobId ? '✓ Saved to board' : 'Review extracted details'}
+            </p>
             {FIELDS.map((key) => (
               <div key={key} className="extract-field">
                 <span className="extract-key">{key.charAt(0).toUpperCase() + key.slice(1)}</span>
-                <span className="extract-val">{extracted[key] || '—'}</span>
+                <input
+                  className="extract-edit"
+                  value={extracted[key] || ''}
+                  onChange={(e) => setExtracted({ ...extracted, [key]: e.target.value })}
+                />
               </div>
             ))}
-            {extracted.description && (
-              <div className="extract-field">
-                <span className="extract-key">Description</span>
-                <span className="extract-val" style={{ fontSize: 11 }}>{extracted.description.slice(0, 120)}...</span>
+            {extracted.description !== undefined && (
+              <div className="form-group" style={{ marginTop: 10 }}>
+                <label>Description</label>
+                <textarea
+                  rows={3}
+                  value={extracted.description || ''}
+                  onChange={(e) => setExtracted({ ...extracted, description: e.target.value })}
+                />
               </div>
             )}
-            <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
-              <button type="button" className="btn-primary" onClick={saveToBoard} disabled={loading}>
+            <div className="import-actions">
+              <button type="button" className="btn-primary" onClick={() => saveAndContinue('/board')} disabled={loading}>
                 Save to board
               </button>
-              <button type="button" className="btn-ghost" onClick={() => navigate('/ai')}>
-                Generate cover letter
+              <button type="button" className="btn-ghost" onClick={() => saveAndContinue('/ai')} disabled={loading}>
+                Save & generate cover letter
+              </button>
+              <button type="button" className="btn-ghost" onClick={() => saveAndContinue('/cv')} disabled={loading}>
+                Save & build CV
               </button>
             </div>
           </div>

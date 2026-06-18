@@ -1,5 +1,6 @@
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import ActiveJobBar from '../ActiveJobBar';
 import './Layout.css';
 
 const nav = [
@@ -51,6 +52,7 @@ export default function Layout() {
       </aside>
 
       <main className="main-content">
+        <ActiveJobBar />
         <Outlet />
       </main>
     </div>

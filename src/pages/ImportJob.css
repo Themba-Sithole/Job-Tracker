@@ -24,3 +24,5 @@
 .extract-field:last-child { border-bottom: none; }
 .extract-key { color: var(--text-secondary); }
 .extract-val { color: var(--text-primary); font-weight: 500; max-width: 60%; text-align: right; }
+.extract-edit { background: var(--bg-secondary); border: 1px solid var(--border); padding: 4px 8px; font-size: 12px; max-width: 60%; text-align: right; }
+.import-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }

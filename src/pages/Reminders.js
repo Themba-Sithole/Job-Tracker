@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import { format, differenceInDays } from 'date-fns';
 import toast from 'react-hot-toast';
 import api from '../utils/api';
+import { useJobs } from '../context/JobsContext';
+import JobPicker from '../components/JobPicker';
 import './Reminders.css';
 
-const empty = { title: '', company: '', type: 'interview', date: '', notes: '' };
+const empty = { title: '', company: '', type: 'interview', date: '', notes: '', jobId: '' };
 
 const daysLabel = (date) => {
   const d = differenceInDays(new Date(date), new Date());
@@ -15,7 +17,13 @@ const daysLabel = (date) => {
   return { text: `${d} days`, cls: 'days-ok' };
 };
 
+const toInputDate = (val) => {
+  if (!val) return '';
+  try { return format(new Date(val), 'yyyy-MM-dd'); } catch { return ''; }
+};
+
 export default function Reminders() {
+  const { activeJob, activeJobId, selectJob, syncWorkflow } = useJobs();
   const [reminders, setReminders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -30,11 +38,49 @@ export default function Reminders() {
 
   useEffect(() => { load(); }, []);
 
+  const prefillFromJob = () => {
+    if (!activeJob) {
+      toast.error('Select a job first');
+      return;
+    }
+    setShowForm(true);
+    const date = activeJob.interviewDate || activeJob.deadline;
+    setForm({
+      title: activeJob.interviewDate ? `${activeJob.role} — Interview` : `${activeJob.role} — Deadline`,
+      company: activeJob.company,
+      type: activeJob.interviewDate ? 'interview' : 'deadline',
+      date: toInputDate(date),
+      notes: '',
+      jobId: activeJobId,
+    });
+  };
+
+  const syncFromJob = async () => {
+    if (!activeJobId) {
+      toast.error('Select a job first');
+      return;
+    }
+    try {
+      const res = await syncWorkflow(activeJobId, { createReminders: true });
+      if (res.reminders?.length) {
+        setReminders((prev) => [...prev, ...res.reminders].sort((a, b) => new Date(a.date) - new Date(b.date)));
+        toast.success('Reminders synced from job dates');
+      } else {
+        toast('No new dates to sync — add interview/deadline on the job', { icon: 'ℹ️' });
+      }
+      load();
+    } catch {
+      toast.error('Sync failed');
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.title || !form.date) return;
+    const payload = { ...form };
+    if (!payload.jobId) delete payload.jobId;
     try {
-      const res = await api.post('/reminders', form);
+      const res = await api.post('/reminders', payload);
       setReminders((prev) => [...prev, res.data.reminder].sort((a, b) => new Date(a.date) - new Date(b.date)));
       toast.success('Reminder added');
       setShowForm(false);
@@ -57,15 +103,29 @@ export default function Reminders() {
 
   if (loading) return <div className="page-subtitle">Loading reminders...</div>;
 
+  const filtered = activeJobId
+    ? reminders.filter((r) => !r.jobId || r.jobId === activeJobId)
+    : reminders;
+
   return (
     <div>
       <div className="reminders-header">
         <div>
           <h1 className="page-title">Reminders</h1>
-          <p className="page-subtitle" style={{ marginBottom: 0 }}>Interview dates and application deadlines</p>
+          <p className="page-subtitle" style={{ marginBottom: 0 }}>Auto-synced from job interview dates and deadlines</p>
         </div>
-        <button type="button" className="btn-primary" onClick={() => setShowForm(true)}>+ Add reminder</button>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button type="button" className="btn-ghost" onClick={syncFromJob} disabled={!activeJobId}>
+            Sync from job
+          </button>
+          <button type="button" className="btn-ghost" onClick={prefillFromJob} disabled={!activeJob}>
+            + From active job
+          </button>
+          <button type="button" className="btn-primary" onClick={() => setShowForm(true)}>+ Add reminder</button>
+        </div>
       </div>
+
+      <JobPicker label="Filter by job (optional)" onChange={selectJob} allowEmpty />
 
       {showForm && (
         <div className="card" style={{ marginBottom: 20 }}>
@@ -102,14 +162,14 @@ export default function Reminders() {
         </div>
       )}
 
-      {reminders.length === 0 ? (
+      {filtered.length === 0 ? (
         <div className="empty-state">
           <h3>No reminders yet</h3>
-          <p>Add interview dates and deadlines to stay on track</p>
+          <p>Save a job with dates or click &quot;Sync from job&quot;</p>
         </div>
       ) : (
         <div className="reminder-list">
-          {reminders.map((r) => {
+          {filtered.map((r) => {
             const dl = daysLabel(r.date);
             const urgent = dl.cls === 'days-urgent';
             return (

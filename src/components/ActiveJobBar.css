@@ -1,0 +1,74 @@
+.active-job-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  margin-bottom: 20px;
+  background: var(--accent-dim);
+  border: 1px solid rgba(127, 119, 221, 0.25);
+  border-radius: var(--radius-md);
+  flex-wrap: wrap;
+}
+
+.active-job-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.active-job-label {
+  font-size: 11px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
+}
+
+.active-job-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-light);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.active-job-empty {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.active-job-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.active-job-btn {
+  font-size: 12px;
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  text-decoration: none;
+  transition: all 0.15s;
+}
+
+.active-job-btn:hover {
+  color: var(--accent-light);
+  border-color: rgba(127, 119, 221, 0.4);
+}
+
+.active-job-clear {
+  background: none;
+  color: var(--text-muted);
+  padding: 4px 8px;
+  font-size: 16px;
+}
+
+.active-job-clear:hover { color: var(--danger); }

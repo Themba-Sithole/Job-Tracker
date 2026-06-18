@@ -1,15 +1,24 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import api from '../utils/api';
+import { useJobs } from '../context/JobsContext';
 import './Dashboard.css';
 
 const COLORS = { applied: '#7F77DD', interview: '#EF9F27', offer: '#1D9E75', rejected: '#E24B4A', saved: '#55556a' };
 const STATUS_LABELS = { applied: 'Applied', interview: 'Interview', offer: 'Offer', rejected: 'Rejected', saved: 'Saved' };
 
 export default function Dashboard() {
+  const navigate = useNavigate();
+  const { selectJob } = useJobs();
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
+
+  const openJob = (job) => {
+    selectJob(job);
+    navigate('/board');
+  };
 
   useEffect(() => {
     api.get('/jobs/stats')
@@ -105,7 +114,14 @@ export default function Dashboard() {
           </div>
         ) : (
           stats.recent.map((job) => (
-            <div key={job._id} className="tl-item">
+            <div
+              key={job._id}
+              className="tl-item tl-clickable"
+              onClick={() => openJob(job)}
+              onKeyDown={(e) => e.key === 'Enter' && openJob(job)}
+              role="button"
+              tabIndex={0}
+            >
               <div className={`tl-dot ${job.status}`} />
               <div className="tl-info">
                 <div className="tl-company">{job.company}</div>

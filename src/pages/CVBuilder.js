@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import api from '../utils/api';
+import { useJobs } from '../context/JobsContext';
+import JobPicker from '../components/JobPicker';
 import './CVBuilder.css';
 
 const TEMPLATES = [
@@ -10,51 +12,62 @@ const TEMPLATES = [
 ];
 
 export default function CVBuilder() {
-  const [jobs, setJobs] = useState([]);
-  const [jobId, setJobId] = useState('');
+  const { activeJob, activeJobId, selectJob, upsertJob, jobLabel } = useJobs();
   const [template, setTemplate] = useState('classic');
   const [summary, setSummary] = useState('');
   const [output, setOutput] = useState('');
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    api.get('/jobs').then((res) => {
-      setJobs(res.data.jobs);
-      if (res.data.jobs.length) setJobId(res.data.jobs[0]._id);
-    });
-  }, []);
+    if (activeJob) {
+      setOutput(activeJob.generatedCv || '');
+    } else {
+      setOutput('');
+    }
+  }, [activeJobId, activeJob]);
 
   const generate = async () => {
-    if (!jobId) {
-      toast.error('Add a job first to tailor your CV');
+    if (!activeJobId) {
+      toast.error('Select a job first');
       return;
     }
     setLoading(true);
     setOutput('Generating tailored CV...');
     try {
-      const res = await api.post('/ai/cv-generate', { jobId, template, summaryOverride: summary });
+      const res = await api.post('/ai/cv-generate', { jobId: activeJobId, template, summaryOverride: summary });
       setOutput(res.data.text);
+      if (res.data.job) upsertJob(res.data.job);
+      toast.success('CV saved to job');
     } catch (err) {
       toast.error(err.response?.data?.error || 'CV generation failed');
-      setOutput('');
+      setOutput(activeJob?.generatedCv || '');
     } finally {
       setLoading(false);
     }
   };
 
   const download = () => {
-    if (!output) return;
+    if (!output || !activeJob) return;
     const blob = new Blob([output], { type: 'text/plain' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'cv.txt';
+    a.download = `CV_${activeJob.company.replace(/\s+/g, '_')}_${activeJob.role.replace(/\s+/g, '_')}.txt`;
     a.click();
   };
 
   return (
     <div>
       <h1 className="page-title">CV Builder</h1>
-      <p className="page-subtitle">AI auto-fills your CV tailored to a specific job</p>
+      <p className="page-subtitle">Tailored CV for your active job — regenerates anytime</p>
+
+      <JobPicker label="Job to tailor CV for" onChange={selectJob} />
+
+      {activeJob && (
+        <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 16 }}>
+          Building for: <strong>{jobLabel(activeJob)}</strong>
+          {activeJob.generatedCv && ' — previous version loaded'}
+        </p>
+      )}
 
       <div className="cv-templates">
         {TEMPLATES.map((t) => (
@@ -74,27 +87,18 @@ export default function CVBuilder() {
       </div>
 
       <div className="form-group">
-        <label>Select job to tailor for</label>
-        <select value={jobId} onChange={(e) => setJobId(e.target.value)}>
-          {jobs.length === 0 && <option value="">No jobs yet — add one first</option>}
-          {jobs.map((j) => (
-            <option key={j._id} value={j._id}>{j.company} — {j.role}</option>
-          ))}
-        </select>
-      </div>
-      <div className="form-group">
         <label>Your summary (optional override)</label>
-        <textarea rows={3} value={summary} onChange={(e) => setSummary(e.target.value)} placeholder="Leave blank to let AI write it from your profile..." />
+        <textarea rows={3} value={summary} onChange={(e) => setSummary(e.target.value)} placeholder="Leave blank to use your Profile data..." />
       </div>
       <div style={{ display: 'flex', gap: 8 }}>
-        <button type="button" className="btn-primary" onClick={generate} disabled={loading || !jobId}>
+        <button type="button" className="btn-primary" onClick={generate} disabled={loading || !activeJobId}>
           {loading ? 'Generating...' : '✦ Auto-fill & generate CV'}
         </button>
         <button type="button" className="btn-ghost" onClick={download} disabled={!output}>
           Download
         </button>
       </div>
-      <div className="cv-output">{output || 'Your tailored CV preview will appear here...'}</div>
+      <div className="cv-output">{output || 'Select a job and generate — CV is saved to that job'}</div>
     </div>
   );
 }

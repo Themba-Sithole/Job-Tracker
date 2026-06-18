@@ -16,6 +16,9 @@ const jobSchema = new mongoose.Schema({
   recruiterName: { type: String, default: '' },
   recruiterEmail: { type: String, default: '' },
   cvVersion: { type: String, default: '' },
+  coverLetter: { type: String, default: '' },
+  generatedCv: { type: String, default: '' },
+  sourceUrl: { type: String, default: '' },
   notes: { type: String, default: '' },
   appliedAt: { type: Date, default: Date.now },
 }, { timestamps: true });

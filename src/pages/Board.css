@@ -21,7 +21,8 @@
 .kb-card-date { font-size: 11px; color: var(--text-muted); }
 .kb-card-actions { display: flex; gap: 4px; }
 .kb-card-actions button { background: none; color: var(--text-muted); font-size: 12px; padding: 2px 6px; }
-.kb-card-actions button:hover { color: var(--text-primary); }
+.kb-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(127,119,221,0.3); }
+.kb-card-tag { font-size: 10px; color: var(--accent-light); margin-top: 4px; }
 
 @media (max-width: 1100px) {
   .kanban { grid-template-columns: repeat(2, 1fr); }

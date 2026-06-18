@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import api from '../utils/api';
+import { useJobs } from '../context/JobsContext';
+import JobPicker from '../components/JobPicker';
 import './Contacts.css';
 
-const empty = { name: '', role: '', company: '', email: '', phone: '', notes: '' };
+const empty = { name: '', role: '', company: '', email: '', phone: '', notes: '', jobId: '' };
 
 export default function Contacts() {
+  const { activeJob, activeJobId, selectJob, jobLabel } = useJobs();
   const [contacts, setContacts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -21,18 +24,33 @@ export default function Contacts() {
 
   useEffect(() => { load(); }, []);
 
+  useEffect(() => {
+    if (activeJob && showForm && !editId) {
+      setForm((f) => ({
+        ...f,
+        jobId: activeJobId,
+        name: f.name || activeJob.recruiterName || '',
+        email: f.email || activeJob.recruiterEmail || '',
+        company: f.company || activeJob.company || '',
+        role: f.role || 'Recruiter',
+      }));
+    }
+  }, [activeJob, activeJobId, showForm, editId]);
+
   const initials = (name) => name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.name) return;
+    const payload = { ...form };
+    if (!payload.jobId) delete payload.jobId;
     try {
       if (editId) {
-        const res = await api.patch(`/contacts/${editId}`, form);
+        const res = await api.patch(`/contacts/${editId}`, payload);
         setContacts((prev) => prev.map((c) => (c._id === editId ? res.data.contact : c)));
         toast.success('Contact updated');
       } else {
-        const res = await api.post('/contacts', form);
+        const res = await api.post('/contacts', payload);
         setContacts((prev) => [...prev, res.data.contact]);
         toast.success('Contact added');
       }
@@ -56,24 +74,58 @@ export default function Contacts() {
   };
 
   const startEdit = (c) => {
-    setForm({ name: c.name, role: c.role, company: c.company, email: c.email, phone: c.phone, notes: c.notes });
+    setForm({
+      name: c.name, role: c.role, company: c.company,
+      email: c.email, phone: c.phone, notes: c.notes, jobId: c.jobId || '',
+    });
     setEditId(c._id);
     setShowForm(true);
   };
 
+  const prefillFromJob = () => {
+    if (!activeJob) {
+      toast.error('Select a job first');
+      return;
+    }
+    setShowForm(true);
+    setEditId(null);
+    setForm({
+      name: activeJob.recruiterName || '',
+      role: 'Recruiter',
+      company: activeJob.company,
+      email: activeJob.recruiterEmail || '',
+      phone: '',
+      notes: `Linked to ${jobLabel(activeJob)}`,
+      jobId: activeJobId,
+    });
+  };
+
   if (loading) return <div className="page-subtitle">Loading contacts...</div>;
+
+  const filtered = activeJobId
+    ? contacts.filter((c) => !c.jobId || c.jobId === activeJobId)
+    : contacts;
 
   return (
     <div>
       <div className="contacts-header">
         <div>
           <h1 className="page-title">Contacts</h1>
-          <p className="page-subtitle" style={{ marginBottom: 0 }}>Recruiters and hiring managers</p>
+          <p className="page-subtitle" style={{ marginBottom: 0 }}>Linked to your jobs — auto-filled from recruiters</p>
         </div>
-        <button type="button" className="btn-primary" onClick={() => { setShowForm(true); setEditId(null); setForm(empty); }}>
-          + Add contact
-        </button>
+        <div style={{ display: 'flex', gap: 8 }}>
+          {activeJob?.recruiterName && (
+            <button type="button" className="btn-ghost" onClick={prefillFromJob}>
+              + From active job
+            </button>
+          )}
+          <button type="button" className="btn-primary" onClick={() => { setShowForm(true); setEditId(null); setForm(empty); }}>
+            + Add contact
+          </button>
+        </div>
       </div>
+
+      <JobPicker label="Filter by job (optional)" onChange={selectJob} allowEmpty />
 
       {showForm && (
         <div className="card" style={{ marginBottom: 20 }}>
@@ -106,14 +158,14 @@ export default function Contacts() {
         </div>
       )}
 
-      {contacts.length === 0 ? (
+      {filtered.length === 0 ? (
         <div className="empty-state">
           <h3>No contacts yet</h3>
-          <p>Add recruiters and hiring managers you meet during your search</p>
+          <p>Import a job with recruiter info or add contacts manually</p>
         </div>
       ) : (
         <div className="contacts-list">
-          {contacts.map((c) => (
+          {filtered.map((c) => (
             <div key={c._id} className="contact-row">
               <div className="contact-avatar">{initials(c.name)}</div>
               <div className="contact-info">

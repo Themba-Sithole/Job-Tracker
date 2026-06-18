@@ -1,5 +1,7 @@
 const express = require('express');
 const Job = require('../models/Job');
+const Contact = require('../models/Contact');
+const Reminder = require('../models/Reminder');
 const auth = require('../middleware/auth');
 
 const router = express.Router();
@@ -74,6 +76,71 @@ router.post('/', async (req, res) => {
     if (data.interviewDate) data.interviewDate = parseDate(data.interviewDate);
     const job = await Job.create(data);
     res.status(201).json({ job });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.post('/:id/sync', async (req, res) => {
+  try {
+    const { createContact, createReminders } = req.body;
+    const job = await Job.findOne({ _id: req.params.id, userId: req.user._id });
+    if (!job) return res.status(404).json({ error: 'Job not found' });
+
+    const created = { contact: null, reminders: [] };
+
+    if (createContact && job.recruiterName) {
+      const exists = await Contact.findOne({
+        userId: req.user._id,
+        jobId: job._id,
+        email: job.recruiterEmail || undefined,
+        name: job.recruiterName,
+      });
+      if (!exists) {
+        created.contact = await Contact.create({
+          userId: req.user._id,
+          jobId: job._id,
+          name: job.recruiterName,
+          role: 'Recruiter',
+          company: job.company,
+          email: job.recruiterEmail || '',
+        });
+      } else {
+        created.contact = exists;
+      }
+    }
+
+    if (createReminders) {
+      if (job.interviewDate) {
+        const title = `${job.role} — Interview`;
+        const exists = await Reminder.findOne({ userId: req.user._id, jobId: job._id, type: 'interview' });
+        if (!exists) {
+          created.reminders.push(await Reminder.create({
+            userId: req.user._id,
+            jobId: job._id,
+            title,
+            company: job.company,
+            type: 'interview',
+            date: job.interviewDate,
+          }));
+        }
+      }
+      if (job.deadline) {
+        const exists = await Reminder.findOne({ userId: req.user._id, jobId: job._id, type: 'deadline' });
+        if (!exists) {
+          created.reminders.push(await Reminder.create({
+            userId: req.user._id,
+            jobId: job._id,
+            title: `${job.role} — Application deadline`,
+            company: job.company,
+            type: 'deadline',
+            date: job.deadline,
+          }));
+        }
+      }
+    }
+
+    res.json({ job, ...created });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

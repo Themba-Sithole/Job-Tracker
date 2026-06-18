@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
 import api from '../utils/api';
+import { useJobs } from '../context/JobsContext';
 import JobModal from '../components/JobModal';
 import './Board.css';
 
@@ -15,19 +17,12 @@ const COLUMNS = [
 ];
 
 export default function Board() {
-  const [jobs, setJobs] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
+  const {
+    jobs, loading, activeJobId, selectJob, upsertJob, removeJob, updateJobField, syncWorkflow,
+  } = useJobs();
   const [modalJob, setModalJob] = useState(null);
   const [showModal, setShowModal] = useState(false);
-
-  const loadJobs = () => {
-    api.get('/jobs')
-      .then((res) => setJobs(res.data.jobs))
-      .catch(() => toast.error('Failed to load jobs'))
-      .finally(() => setLoading(false));
-  };
-
-  useEffect(() => { loadJobs(); }, []);
 
   const byStatus = (status) => jobs.filter((j) => j.status === status);
 
@@ -37,26 +32,39 @@ export default function Board() {
     if (destination.droppableId === source.droppableId && destination.index === source.index) return;
 
     const newStatus = destination.droppableId;
-    setJobs((prev) => prev.map((j) => (j._id === draggableId ? { ...j, status: newStatus } : j)));
+    const job = jobs.find((j) => j._id === draggableId);
+    if (job) upsertJob({ ...job, status: newStatus });
 
     try {
-      await api.patch(`/jobs/${draggableId}`, { status: newStatus });
-      toast.success('Job moved');
+      const updated = await updateJobField(draggableId, { status: newStatus });
+      selectJob(updated);
+      if (newStatus === 'interview') {
+        await syncWorkflow(draggableId, { createReminders: true });
+        toast.success('Job moved — reminders synced');
+      } else {
+        toast.success('Job moved');
+      }
     } catch {
-      loadJobs();
       toast.error('Failed to move job');
     }
   };
 
-  const handleDelete = async (id) => {
+  const handleDelete = async (id, e) => {
+    e.stopPropagation();
     if (!window.confirm('Delete this job?')) return;
     try {
       await api.delete(`/jobs/${id}`);
-      setJobs((prev) => prev.filter((j) => j._id !== id));
+      removeJob(id);
       toast.success('Job deleted');
     } catch {
       toast.error('Failed to delete');
     }
+  };
+
+  const openWorkflow = (path, job, e) => {
+    e.stopPropagation();
+    selectJob(job);
+    navigate(path);
   };
 
   if (loading) return <div className="page-subtitle">Loading board...</div>;
@@ -66,7 +74,9 @@ export default function Board() {
       <div className="board-header">
         <div>
           <h1 className="page-title">Board</h1>
-          <p className="page-subtitle" style={{ marginBottom: 0 }}>Drag cards to update status</p>
+          <p className="page-subtitle" style={{ marginBottom: 0 }}>
+            Click a card to select it — all tabs use the same active job
+          </p>
         </div>
         <button type="button" className="btn-primary" onClick={() => { setModalJob(null); setShowModal(true); }}>
           + Add job
@@ -87,21 +97,28 @@ export default function Board() {
                     <Draggable key={job._id} draggableId={job._id} index={index}>
                       {(prov, snapshot) => (
                         <div
-                          className={`kb-card ${snapshot.isDragging ? 'dragging' : ''}`}
+                          className={`kb-card ${snapshot.isDragging ? 'dragging' : ''} ${activeJobId === job._id ? 'active' : ''}`}
                           ref={prov.innerRef}
                           {...prov.draggableProps}
                           {...prov.dragHandleProps}
+                          onClick={() => selectJob(job)}
+                          onKeyDown={(e) => e.key === 'Enter' && selectJob(job)}
+                          role="button"
+                          tabIndex={0}
                         >
                           <div className="kb-card-company">{job.company}</div>
                           <div className="kb-card-role">{job.role}</div>
                           {job.salary && <div className="kb-card-salary">{job.salary}</div>}
+                          {job.coverLetter && <div className="kb-card-tag">✦ Cover letter ready</div>}
                           <div className="kb-card-meta">
                             <span className="kb-card-date">
                               {format(new Date(job.appliedAt || job.createdAt), 'MMM d')}
                             </span>
                             <div className="kb-card-actions">
-                              <button type="button" onClick={() => { setModalJob(job); setShowModal(true); }} title="Edit">✎</button>
-                              <button type="button" onClick={() => handleDelete(job._id)} title="Delete">×</button>
+                              <button type="button" onClick={(e) => openWorkflow('/ai', job, e)} title="AI Tools">✦</button>
+                              <button type="button" onClick={(e) => openWorkflow('/cv', job, e)} title="CV">◈</button>
+                              <button type="button" onClick={(e) => { e.stopPropagation(); setModalJob(job); setShowModal(true); }} title="Edit">✎</button>
+                              <button type="button" onClick={(e) => handleDelete(job._id, e)} title="Delete">×</button>
                             </div>
                           </div>
                         </div>
@@ -120,17 +137,7 @@ export default function Board() {
         <JobModal
           job={modalJob}
           onClose={() => setShowModal(false)}
-          onSaved={(saved) => {
-            setJobs((prev) => {
-              const idx = prev.findIndex((j) => j._id === saved._id);
-              if (idx >= 0) {
-                const next = [...prev];
-                next[idx] = saved;
-                return next;
-              }
-              return [saved, ...prev];
-            });
-          }}
+          onSaved={() => setShowModal(false)}
         />
       )}
     </div>
