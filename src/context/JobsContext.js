@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import api from '../utils/api';
-import toast from 'react-hot-toast';
+import { useAuth } from './AuthContext';
 
 const STORAGE_KEY = 'jt_active_job';
 const AI_CACHE_KEY = 'jt_ai_cache';
@@ -16,8 +16,9 @@ const loadAiCache = () => {
 };
 
 export const JobsProvider = ({ children }) => {
+  const { user } = useAuth();
   const [jobs, setJobs] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [activeJobId, setActiveJobIdState] = useState(() => sessionStorage.getItem(STORAGE_KEY) || '');
   const [aiCache, setAiCache] = useState(loadAiCache);
 
@@ -28,12 +29,19 @@ export const JobsProvider = ({ children }) => {
   }, []);
 
   const refreshJobs = useCallback(async () => {
+    if (!localStorage.getItem('jt_token')) {
+      setJobs([]);
+      setLoading(false);
+      return [];
+    }
+    setLoading(true);
     try {
       const res = await api.get('/jobs');
-      setJobs(res.data.jobs);
-      return res.data.jobs;
+      const list = Array.isArray(res.data?.jobs) ? res.data.jobs : [];
+      setJobs(list);
+      return list;
     } catch {
-      toast.error('Failed to load jobs');
+      setJobs([]);
       return [];
     } finally {
       setLoading(false);
@@ -41,8 +49,13 @@ export const JobsProvider = ({ children }) => {
   }, []);
 
   useEffect(() => {
-    refreshJobs();
-  }, [refreshJobs]);
+    if (user) {
+      refreshJobs();
+    } else {
+      setJobs([]);
+      setLoading(false);
+    }
+  }, [user, refreshJobs]);
 
   const activeJob = useMemo(
     () => jobs.find((j) => j._id === activeJobId) || null,
@@ -51,24 +64,26 @@ export const JobsProvider = ({ children }) => {
 
   const upsertJob = useCallback((job) => {
     setJobs((prev) => {
-      const idx = prev.findIndex((j) => j._id === job._id);
+      const list = prev ?? [];
+      const idx = list.findIndex((j) => j._id === job._id);
       if (idx >= 0) {
-        const next = [...prev];
+        const next = [...list];
         next[idx] = job;
         return next;
       }
-      return [job, ...prev];
+      return [job, ...list];
     });
   }, []);
 
   const removeJob = useCallback((id) => {
-    setJobs((prev) => prev.filter((j) => j._id !== id));
+    setJobs((prev) => (prev ?? []).filter((j) => j._id !== id));
     if (activeJobId === id) setActiveJobId('');
   }, [activeJobId, setActiveJobId]);
 
   const selectJob = useCallback((jobOrId) => {
     const id = typeof jobOrId === 'string' ? jobOrId : jobOrId?._id;
     if (id) setActiveJobId(id);
+    else setActiveJobId('');
   }, [setActiveJobId]);
 
   const saveJob = useCallback(async (data, existingId) => {

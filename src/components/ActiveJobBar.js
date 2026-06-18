@@ -5,7 +5,7 @@ import './ActiveJobBar.css';
 export default function ActiveJobBar() {
   const { activeJob, jobs, setActiveJobId, jobLabel } = useJobs();
 
-  if (!jobs.length) return null;
+  if (!jobs?.length) return null;
 
   return (
     <div className="active-job-bar">

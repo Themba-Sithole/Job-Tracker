@@ -1,8 +1,8 @@
 import axios from 'axios';
 
-const api = axios.create({
-  baseURL: process.env.REACT_APP_API_URL || '/api',
-});
+const baseURL = process.env.REACT_APP_API_URL || '/api';
+
+const api = axios.create({ baseURL });
 
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('jt_token');
@@ -10,13 +10,23 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+const isAuthRoute = () => {
+  const path = window.location.pathname;
+  return path === '/login' || path === '/register';
+};
+
 api.interceptors.response.use(
   (res) => res,
   (err) => {
-    if (err.response?.status === 401 && !err.config?.url?.includes('/auth/login')) {
+    const url = err.config?.url || '';
+    const isAuthRequest = url.includes('/auth/login') || url.includes('/auth/register');
+
+    if (err.response?.status === 401 && !isAuthRequest) {
       localStorage.removeItem('jt_token');
       localStorage.removeItem('jt_user');
-      window.location.href = '/login';
+      if (!isAuthRoute()) {
+        window.location.href = '/login';
+      }
     }
     return Promise.reject(err);
   }

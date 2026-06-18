@@ -58,7 +58,10 @@ No copy-paste between tabs.
 ### 3. Vercel (frontend)
 - Import repo
 - Framework: Create React App
-- Environment: `REACT_APP_API_URL` = `https://your-render-app.onrender.com/api`
+- **Required env var:** `REACT_APP_API_URL` = `https://your-render-app.onrender.com/api`
+- Redeploy after adding the env var (builds bake in env vars at compile time)
+
+> Without `REACT_APP_API_URL`, the app calls `/api` on Vercel (which returns HTML) and will crash.
 
 ## API keys (free)
 

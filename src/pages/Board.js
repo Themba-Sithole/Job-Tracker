@@ -24,7 +24,7 @@ export default function Board() {
   const [modalJob, setModalJob] = useState(null);
   const [showModal, setShowModal] = useState(false);
 
-  const byStatus = (status) => jobs.filter((j) => j.status === status);
+  const byStatus = (status) => (jobs ?? []).filter((j) => j.status === status);
 
   const onDragEnd = async (result) => {
     const { destination, source, draggableId } = result;
@@ -32,7 +32,7 @@ export default function Board() {
     if (destination.droppableId === source.droppableId && destination.index === source.index) return;
 
     const newStatus = destination.droppableId;
-    const job = jobs.find((j) => j._id === draggableId);
+    const job = (jobs ?? []).find((j) => j._id === draggableId);
     if (job) upsertJob({ ...job, status: newStatus });
 
     try {

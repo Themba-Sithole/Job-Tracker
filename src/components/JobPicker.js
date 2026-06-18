@@ -16,8 +16,8 @@ export default function JobPicker({ value, onChange, label = 'Active job', allow
       {label && <label>{label}</label>}
       <select value={selected} onChange={handleChange}>
         {allowEmpty && <option value="">— Select a job —</option>}
-        {jobs.length === 0 && <option value="">No jobs yet — import or add one</option>}
-        {jobs.map((j) => (
+        {!(jobs ?? []).length && <option value="">No jobs yet — import or add one</option>}
+        {(jobs ?? []).map((j) => (
           <option key={j._id} value={j._id}>{jobLabel(j)}</option>
         ))}
       </select>
