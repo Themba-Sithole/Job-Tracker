@@ -1,0 +1,21 @@
+.ai-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.ai-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px; }
+.ai-card-title { font-size: 14px; font-weight: 500; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.ai-card-title span { color: var(--accent); }
+.ai-output {
+  background: var(--bg-secondary);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  min-height: 100px;
+  line-height: 1.6;
+  margin-top: 12px;
+  white-space: pre-wrap;
+}
+.ai-full { grid-column: 1 / -1; }
+
+@media (max-width: 768px) {
+  .ai-panel { grid-template-columns: 1fr; }
+  .ai-full { grid-column: auto; }
+}

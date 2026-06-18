@@ -1,0 +1,420 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--c-accent:#7F77DD;--c-accent2:#1D9E75;--c-warn:#BA7517;--c-danger:#D85A30;--c-success:#639922}
+body{font-family:var(--font-sans);background:transparent}
+.app{display:flex;flex-direction:column;gap:0;min-height:600px}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:0.5px solid var(--color-border-tertiary);background:var(--color-background-primary)}
+.logo{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:500;color:var(--color-text-primary)}
+.logo i{color:var(--c-accent);font-size:20px}
+.nav{display:flex;gap:4px}
+.nav-btn{background:none;border:none;padding:6px 12px;border-radius:var(--border-radius-md);font-size:13px;cursor:pointer;color:var(--color-text-secondary);display:flex;align-items:center;gap:5px;transition:background 0.15s}
+.nav-btn:hover,.nav-btn.active{background:var(--color-background-secondary);color:var(--color-text-primary)}
+.nav-btn i{font-size:15px}
+.top-actions{display:flex;gap:8px;align-items:center}
+.btn-primary{background:var(--c-accent);color:#fff;border:none;padding:7px 14px;border-radius:var(--border-radius-md);font-size:13px;cursor:pointer;display:flex;align-items:center;gap:5px;font-weight:500}
+.btn-primary:hover{opacity:0.9}
+.btn-outline{background:none;border:0.5px solid var(--color-border-secondary);color:var(--color-text-primary);padding:7px 12px;border-radius:var(--border-radius-md);font-size:13px;cursor:pointer;display:flex;align-items:center;gap:5px}
+.btn-outline:hover{background:var(--color-background-secondary)}
+.view{display:none;padding:20px;flex:1}
+.view.active{display:block}
+
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.stat-card{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:14px 16px}
+.stat-label{font-size:12px;color:var(--color-text-secondary);margin-bottom:4px}
+.stat-val{font-size:22px;font-weight:500;color:var(--color-text-primary)}
+.stat-sub{font-size:11px;color:var(--color-text-tertiary);margin-top:2px}
+
+.charts-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+.chart-card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:16px}
+.chart-title{font-size:13px;font-weight:500;color:var(--color-text-primary);margin-bottom:12px}
+.chart-wrap{position:relative;width:100%;height:180px}
+
+.timeline-card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:16px;margin-bottom:20px}
+.timeline-items{display:flex;flex-direction:column;gap:0}
+.tl-item{display:flex;gap:12px;padding:10px 0;border-bottom:0.5px solid var(--color-border-tertiary);align-items:flex-start}
+.tl-item:last-child{border-bottom:none}
+.tl-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;margin-top:4px}
+.tl-dot.applied{background:var(--c-accent)}
+.tl-dot.interview{background:var(--c-warn)}
+.tl-dot.offer{background:var(--c-success)}
+.tl-dot.rejected{background:var(--c-danger)}
+.tl-info{flex:1}
+.tl-company{font-size:13px;font-weight:500;color:var(--color-text-primary)}
+.tl-role{font-size:12px;color:var(--color-text-secondary)}
+.tl-date{font-size:11px;color:var(--color-text-tertiary);margin-top:2px}
+.tl-badge{font-size:11px;padding:2px 8px;border-radius:20px;font-weight:500}
+.badge-applied{background:#EEEDFE;color:#534AB7}
+.badge-interview{background:#FAEEDA;color:#854F0B}
+.badge-offer{background:#EAF3DE;color:#3B6D11}
+.badge-rejected{background:#FCEBEB;color:#A32D2D}
+
+.kanban{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;align-items:start}
+.kb-col{background:var(--color-background-secondary);border-radius:var(--border-radius-lg);padding:12px;min-height:300px}
+.kb-col-title{font-size:12px;font-weight:500;color:var(--color-text-secondary);margin-bottom:10px;display:flex;align-items:center;justify-content:space-between}
+.kb-col-title .count{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:20px;padding:1px 7px;font-size:11px;color:var(--color-text-tertiary)}
+.kb-card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:12px;margin-bottom:8px;cursor:pointer;transition:border-color 0.15s}
+.kb-card:hover{border-color:var(--color-border-secondary)}
+.kb-card-company{font-size:13px;font-weight:500;color:var(--color-text-primary)}
+.kb-card-role{font-size:12px;color:var(--color-text-secondary);margin-top:1px}
+.kb-card-meta{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+.kb-card-date{font-size:11px;color:var(--color-text-tertiary)}
+.kb-card-actions{display:flex;gap:6px}
+.kb-card-actions button{background:none;border:none;cursor:pointer;color:var(--color-text-tertiary);font-size:14px;padding:2px}
+.kb-card-actions button:hover{color:var(--color-text-primary)}
+.kb-card-salary{font-size:11px;color:var(--c-accent2);margin-top:4px;font-weight:500}
+
+.ai-panel{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.ai-card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:16px}
+.ai-card-title{font-size:14px;font-weight:500;color:var(--color-text-primary);display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.ai-card-title i{color:var(--c-accent);font-size:18px}
+.ai-output{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:12px;font-size:12px;color:var(--color-text-secondary);min-height:80px;line-height:1.6;margin-top:10px;white-space:pre-wrap}
+.ai-full{grid-column:1/-1}
+
+.upload-zone{border:1px dashed var(--color-border-secondary);border-radius:var(--border-radius-lg);padding:32px;text-align:center;cursor:pointer;transition:background 0.15s;margin-bottom:16px}
+.upload-zone:hover{background:var(--color-background-secondary)}
+.upload-zone i{font-size:32px;color:var(--c-accent);margin-bottom:8px;display:block}
+.upload-zone p{font-size:13px;color:var(--color-text-secondary)}
+.url-row{display:flex;gap:8px;margin-bottom:16px}
+.url-row input{flex:1;font-size:13px}
+
+.cv-templates{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.cv-tpl{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:12px;cursor:pointer;transition:border-color 0.15s;text-align:center}
+.cv-tpl:hover,.cv-tpl.selected{border-color:var(--c-accent);border-width:1px}
+.cv-tpl i{font-size:28px;color:var(--c-accent);margin-bottom:6px;display:block}
+.cv-tpl-name{font-size:12px;font-weight:500;color:var(--color-text-primary)}
+.cv-tpl-desc{font-size:11px;color:var(--color-text-secondary);margin-top:2px}
+
+.contacts-list{display:flex;flex-direction:column;gap:8px}
+.contact-row{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:12px;display:flex;align-items:center;gap:12px}
+.contact-avatar{width:36px;height:36px;border-radius:50%;background:#EEEDFE;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:500;color:#534AB7;flex-shrink:0}
+.contact-info{flex:1}
+.contact-name{font-size:13px;font-weight:500;color:var(--color-text-primary)}
+.contact-role{font-size:12px;color:var(--color-text-secondary)}
+.contact-company{font-size:11px;color:var(--color-text-tertiary)}
+.contact-email{font-size:12px;color:var(--c-accent)}
+
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.35);z-index:100;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--color-background-primary);border-radius:var(--border-radius-lg);border:0.5px solid var(--color-border-tertiary);padding:20px;width:480px;max-width:95vw;max-height:80vh;overflow-y:auto}
+.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.modal-title{font-size:15px;font-weight:500;color:var(--color-text-primary)}
+.modal-close{background:none;border:none;cursor:pointer;color:var(--color-text-secondary);font-size:18px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.form-group{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.form-group label{font-size:12px;color:var(--color-text-secondary)}
+.form-group input,.form-group select,.form-group textarea{font-size:13px}
+.form-group textarea{min-height:70px;resize:vertical}
+.modal-footer{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;border-top:0.5px solid var(--color-border-tertiary);padding-top:14px}
+
+.reminder-list{display:flex;flex-direction:column;gap:8px}
+.reminder-row{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-left:3px solid var(--c-warn);border-radius:var(--border-radius-md);padding:12px;display:flex;align-items:center;gap:12px;border-top-left-radius:0;border-bottom-left-radius:0}
+.reminder-row.urgent{border-left-color:var(--c-danger)}
+.reminder-row.ok{border-left-color:var(--c-success)}
+.reminder-date{font-size:12px;font-weight:500;color:var(--color-text-primary);min-width:60px}
+.reminder-info{flex:1}
+.reminder-company{font-size:13px;font-weight:500;color:var(--color-text-primary)}
+.reminder-type{font-size:12px;color:var(--color-text-secondary)}
+.days-badge{font-size:11px;padding:3px 8px;border-radius:20px;font-weight:500}
+.days-urgent{background:#FCEBEB;color:#A32D2D}
+.days-warn{background:#FAEEDA;color:#854F0B}
+.days-ok{background:#EAF3DE;color:#3B6D11}
+
+.extract-result{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:14px;margin-top:12px;display:none}
+.extract-field{display:flex;justify-content:space-between;padding:5px 0;border-bottom:0.5px solid var(--color-border-tertiary);font-size:13px}
+.extract-field:last-child{border-bottom:none}
+.extract-key{color:var(--color-text-secondary)}
+.extract-val{color:var(--color-text-primary);font-weight:500;max-width:60%;text-align:right}
+
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:8px;font-size:12px;color:var(--color-text-secondary)}
+.legend span{display:flex;align-items:center;gap:4px}
+.legend-dot{width:10px;height:10px;border-radius:2px}
+</style>
+
+<h2 class="sr-only">Job Application Tracker — a full-featured dashboard to manage your job search with AI assistance, Kanban board, analytics, CV templates, and more.</h2>
+
+<div class="app">
+  <div class="topbar">
+    <div class="logo"><i class="ti ti-briefcase" aria-hidden="true"></i> JobTrackr AI</div>
+    <div class="nav">
+      <button class="nav-btn active" onclick="switchView('dashboard',this)"><i class="ti ti-layout-dashboard" aria-hidden="true"></i> Dashboard</button>
+      <button class="nav-btn" onclick="switchView('kanban',this)"><i class="ti ti-columns" aria-hidden="true"></i> Board</button>
+      <button class="nav-btn" onclick="switchView('ai',this)"><i class="ti ti-sparkles" aria-hidden="true"></i> AI tools</button>
+      <button class="nav-btn" onclick="switchView('import',this)"><i class="ti ti-upload" aria-hidden="true"></i> Import job</button>
+      <button class="nav-btn" onclick="switchView('cv',this)"><i class="ti ti-file-cv" aria-hidden="true"></i> CV builder</button>
+      <button class="nav-btn" onclick="switchView('contacts',this)"><i class="ti ti-users" aria-hidden="true"></i> Contacts</button>
+      <button class="nav-btn" onclick="switchView('reminders',this)"><i class="ti ti-bell" aria-hidden="true"></i> Reminders</button>
+    </div>
+    <div class="top-actions">
+      <button class="btn-outline" onclick="openModal()"><i class="ti ti-plus" aria-hidden="true"></i> Add job</button>
+    </div>
+  </div>
+
+  <div id="view-dashboard" class="view active">
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-label">Total applied</div><div class="stat-val">24</div><div class="stat-sub">+3 this week</div></div>
+      <div class="stat-card"><div class="stat-label">Interviews</div><div class="stat-val">6</div><div class="stat-sub">25% response rate</div></div>
+      <div class="stat-card"><div class="stat-label">Offers</div><div class="stat-val">2</div><div class="stat-sub">🎉 Nice work!</div></div>
+      <div class="stat-card"><div class="stat-label">Avg salary est.</div><div class="stat-val">$85k</div><div class="stat-sub">Based on your roles</div></div>
+    </div>
+
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-title">Application status</div>
+        <div class="legend">
+          <span><span class="legend-dot" style="background:#7F77DD"></span>Applied 13</span>
+          <span><span class="legend-dot" style="background:#BA7517"></span>Interview 6</span>
+          <span><span class="legend-dot" style="background:#639922"></span>Offer 2</span>
+          <span><span class="legend-dot" style="background:#E24B4A"></span>Rejected 3</span>
+        </div>
+        <div class="chart-wrap"><canvas id="pieChart" role="img" aria-label="Pie chart of application statuses: Applied 13, Interview 6, Offer 2, Rejected 3">Status: Applied 13, Interview 6, Offer 2, Rejected 3</canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Applications per week</div>
+        <div class="chart-wrap"><canvas id="barChart" role="img" aria-label="Bar chart showing weekly applications over 6 weeks">Weekly applications trend over 6 weeks.</canvas></div>
+      </div>
+    </div>
+
+    <div class="timeline-card">
+      <div class="chart-title">Recent activity</div>
+      <div class="timeline-items">
+        <div class="tl-item"><div class="tl-dot offer"></div><div class="tl-info"><div class="tl-company">Stripe</div><div class="tl-role">Frontend Engineer</div><div class="tl-date">Jun 15, 2026</div></div><span class="tl-badge badge-offer">Offer received</span></div>
+        <div class="tl-item"><div class="tl-dot interview"></div><div class="tl-info"><div class="tl-company">Vercel</div><div class="tl-role">Full-stack Developer</div><div class="tl-date">Jun 12, 2026</div></div><span class="tl-badge badge-interview">Interview scheduled</span></div>
+        <div class="tl-item"><div class="tl-dot applied"></div><div class="tl-info"><div class="tl-company">Linear</div><div class="tl-role">React Developer</div><div class="tl-date">Jun 10, 2026</div></div><span class="tl-badge badge-applied">Applied</span></div>
+        <div class="tl-item"><div class="tl-dot rejected"></div><div class="tl-info"><div class="tl-company">Figma</div><div class="tl-role">UI Engineer</div><div class="tl-date">Jun 8, 2026</div></div><span class="tl-badge badge-rejected">Rejected</span></div>
+        <div class="tl-item"><div class="tl-dot interview"></div><div class="tl-info"><div class="tl-company">Notion</div><div class="tl-role">Software Engineer</div><div class="tl-date">Jun 6, 2026</div></div><span class="tl-badge badge-interview">2nd interview</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="view-kanban" class="view">
+    <div class="kanban">
+      <div class="kb-col">
+        <div class="kb-col-title">Applied <span class="count">3</span></div>
+        <div class="kb-card"><div class="kb-card-company">Linear</div><div class="kb-card-role">React Developer</div><div class="kb-card-salary">$80k–$95k</div><div class="kb-card-meta"><span class="kb-card-date">Jun 10</span><div class="kb-card-actions"><button title="Notes"><i class="ti ti-notes" aria-hidden="true"></i></button><button title="Move"><i class="ti ti-arrow-right" aria-hidden="true"></i></button></div></div></div>
+        <div class="kb-card"><div class="kb-card-company">Shopify</div><div class="kb-card-role">Frontend Dev</div><div class="kb-card-salary">$90k–$110k</div><div class="kb-card-meta"><span class="kb-card-date">Jun 9</span><div class="kb-card-actions"><button title="Notes"><i class="ti ti-notes" aria-hidden="true"></i></button><button title="Move"><i class="ti ti-arrow-right" aria-hidden="true"></i></button></div></div></div>
+        <div class="kb-card"><div class="kb-card-company">Tailwind Labs</div><div class="kb-card-role">Dev Advocate</div><div class="kb-card-salary">$75k–$90k</div><div class="kb-card-meta"><span class="kb-card-date">Jun 7</span><div class="kb-card-actions"><button title="Notes"><i class="ti ti-notes" aria-hidden="true"></i></button><button title="Move"><i class="ti ti-arrow-right" aria-hidden="true"></i></button></div></div></div>
+      </div>
+      <div class="kb-col">
+        <div class="kb-col-title">Interview <span class="count">2</span></div>
+        <div class="kb-card"><div class="kb-card-company">Vercel</div><div class="kb-card-role">Full-stack Developer</div><div class="kb-card-salary">$95k–$120k</div><div class="kb-card-meta"><span class="kb-card-date">Jun 12</span><div class="kb-card-actions"><button title="Notes"><i class="ti ti-notes" aria-hidden="true"></i></button><button title="Move"><i class="ti ti-arrow-right" aria-hidden="true"></i></button></div></div></div>
+        <div class="kb-card"><div class="kb-card-company">Notion</div><div class="kb-card-role">Software Engineer</div><div class="kb-card-salary">$100k–$130k</div><div class="kb-card-meta"><span class="kb-card-date">Jun 6</span><div class="kb-card-actions"><button title="Notes"><i class="ti ti-notes" aria-hidden="true"></i></button><button title="Move"><i class="ti ti-arrow-right" aria-hidden="true"></i></button></div></div></div>
+      </div>
+      <div class="kb-col">
+        <div class="kb-col-title">Offer <span class="count">1</span></div>
+        <div class="kb-card" style="border-color:#639922"><div class="kb-card-company">Stripe</div><div class="kb-card-role">Frontend Engineer</div><div class="kb-card-salary">$120k–$140k 🎉</div><div class="kb-card-meta"><span class="kb-card-date">Jun 15</span><div class="kb-card-actions"><button title="Notes"><i class="ti ti-notes" aria-hidden="true"></i></button><button title="Move"><i class="ti ti-arrow-right" aria-hidden="true"></i></button></div></div></div>
+      </div>
+      <div class="kb-col">
+        <div class="kb-col-title">Rejected <span class="count">1</span></div>
+        <div class="kb-card" style="border-color:#E24B4A"><div class="kb-card-company">Figma</div><div class="kb-card-role">UI Engineer</div><div class="kb-card-salary">$85k–$100k</div><div class="kb-card-meta"><span class="kb-card-date">Jun 8</span><div class="kb-card-actions"><button title="Notes"><i class="ti ti-notes" aria-hidden="true"></i></button><button title="Move"><i class="ti ti-arrow-right" aria-hidden="true"></i></button></div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="view-ai" class="view">
+    <div class="ai-panel">
+      <div class="ai-card">
+        <div class="ai-card-title"><i class="ti ti-writing" aria-hidden="true"></i> Cover letter generator</div>
+        <div class="form-group"><label>Job title</label><input type="text" placeholder="e.g. Frontend Engineer at Stripe" id="cl-job"></div>
+        <div class="form-group"><label>Paste job description</label><textarea placeholder="Paste the job description here..." id="cl-desc"></textarea></div>
+        <button class="btn-primary" onclick="generateCoverLetter()"><i class="ti ti-sparkles" aria-hidden="true"></i> Generate cover letter</button>
+        <div class="ai-output" id="cl-output">Your cover letter will appear here...</div>
+      </div>
+
+      <div class="ai-card">
+        <div class="ai-card-title"><i class="ti ti-help-circle" aria-hidden="true"></i> Interview question prep</div>
+        <div class="form-group"><label>Job role</label><input type="text" placeholder="e.g. Full-stack Developer" id="iq-role"></div>
+        <div class="form-group"><label>Company (optional)</label><input type="text" placeholder="e.g. Vercel" id="iq-company"></div>
+        <button class="btn-primary" onclick="generateInterviewQs()"><i class="ti ti-sparkles" aria-hidden="true"></i> Suggest questions</button>
+        <div class="ai-output" id="iq-output">Interview questions will appear here...</div>
+      </div>
+
+      <div class="ai-card ai-full">
+        <div class="ai-card-title"><i class="ti ti-coin" aria-hidden="true"></i> Salary estimator</div>
+        <div class="form-row">
+          <div class="form-group" style="margin:0"><label>Job title</label><input type="text" placeholder="e.g. React Developer" id="sal-role"></div>
+          <div class="form-group" style="margin:0"><label>Location</label><input type="text" placeholder="e.g. New York, USA" id="sal-loc"></div>
+        </div>
+        <button class="btn-primary" style="margin-top:10px" onclick="estimateSalary()"><i class="ti ti-sparkles" aria-hidden="true"></i> Estimate salary</button>
+        <div class="ai-output" id="sal-output">Salary estimate will appear here...</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="view-import" class="view">
+    <div style="max-width:600px">
+      <p style="font-size:13px;color:var(--color-text-secondary);margin-bottom:16px">Import a job by uploading a screenshot, pasting a URL, or entering details manually. The AI will extract all the key info automatically.</p>
+      
+      <div class="upload-zone" onclick="simulateExtract('screenshot')">
+        <i class="ti ti-screenshot" aria-hidden="true"></i>
+        <p style="font-weight:500;color:var(--color-text-primary);margin-bottom:4px">Upload a screenshot</p>
+        <p>Drag & drop or click to upload. Gemini Vision will extract the job details.</p>
+      </div>
+
+      <div class="url-row">
+        <input type="text" placeholder="Paste a job listing URL (e.g. linkedin.com/jobs/...)" id="url-input">
+        <button class="btn-primary" onclick="simulateExtract('url')"><i class="ti ti-link" aria-hidden="true"></i> Extract</button>
+      </div>
+
+      <div class="extract-result" id="extract-result">
+        <p style="font-size:12px;font-weight:500;color:var(--color-text-secondary);margin-bottom:10px">Extracted job details</p>
+        <div class="extract-field"><span class="extract-key">Company</span><span class="extract-val" id="ex-company">—</span></div>
+        <div class="extract-field"><span class="extract-key">Role</span><span class="extract-val" id="ex-role">—</span></div>
+        <div class="extract-field"><span class="extract-key">Location</span><span class="extract-val" id="ex-loc">—</span></div>
+        <div class="extract-field"><span class="extract-key">Salary</span><span class="extract-val" id="ex-sal">—</span></div>
+        <div class="extract-field"><span class="extract-key">Deadline</span><span class="extract-val" id="ex-dead">—</span></div>
+        <div class="extract-field"><span class="extract-key">Tech stack</span><span class="extract-val" id="ex-stack">—</span></div>
+        <div style="display:flex;gap:8px;margin-top:14px">
+          <button class="btn-primary" onclick="alert('Job saved to your board!')"><i class="ti ti-check" aria-hidden="true"></i> Save to board</button>
+          <button class="btn-outline" onclick="switchView('ai',document.querySelector(\'.nav-btn:nth-child(3)\'))"><i class="ti ti-writing" aria-hidden="true"></i> Generate cover letter</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="view-cv" class="view">
+    <p style="font-size:13px;color:var(--color-text-secondary);margin-bottom:16px">Choose a CV template. The AI will auto-fill it with your profile details and tailor it to the selected job.</p>
+    <div class="cv-templates">
+      <div class="cv-tpl selected" onclick="selectTpl(this)"><i class="ti ti-file-text" aria-hidden="true"></i><div class="cv-tpl-name">Classic</div><div class="cv-tpl-desc">Clean, ATS-friendly</div></div>
+      <div class="cv-tpl" onclick="selectTpl(this)"><i class="ti ti-layout-2" aria-hidden="true"></i><div class="cv-tpl-name">Modern</div><div class="cv-tpl-desc">Two-column layout</div></div>
+      <div class="cv-tpl" onclick="selectTpl(this)"><i class="ti ti-palette" aria-hidden="true"></i><div class="cv-tpl-name">Creative</div><div class="cv-tpl-desc">Bold & visual</div></div>
+    </div>
+    <div class="form-group"><label>Select job to tailor for</label><select><option>Stripe — Frontend Engineer</option><option>Vercel — Full-stack Developer</option><option>Notion — Software Engineer</option></select></div>
+    <div class="form-group"><label>Your summary (optional override)</label><textarea placeholder="Leave blank to let AI write it based on your profile..."></textarea></div>
+    <div style="display:flex;gap:8px">
+      <button class="btn-primary" onclick="generateCV()"><i class="ti ti-sparkles" aria-hidden="true"></i> Auto-fill & generate CV</button>
+      <button class="btn-outline"><i class="ti ti-download" aria-hidden="true"></i> Download PDF</button>
+    </div>
+    <div class="ai-output" id="cv-output" style="margin-top:14px">Your tailored CV preview will appear here...</div>
+  </div>
+
+  <div id="view-contacts" class="view">
+    <div class="contacts-list">
+      <div class="contact-row"><div class="contact-avatar">JM</div><div class="contact-info"><div class="contact-name">Jamie Mitchell</div><div class="contact-role">Senior Recruiter</div><div class="contact-company">Stripe</div></div><a class="contact-email" href="mailto:j.mitchell@stripe.com">j.mitchell@stripe.com</a></div>
+      <div class="contact-row"><div class="contact-avatar">SP</div><div class="contact-info"><div class="contact-name">Sara Park</div><div class="contact-role">Hiring Manager</div><div class="contact-company">Vercel</div></div><a class="contact-email" href="mailto:sara@vercel.com">sara@vercel.com</a></div>
+      <div class="contact-row"><div class="contact-avatar">LO</div><div class="contact-info"><div class="contact-name">Liam O'Brien</div><div class="contact-role">Tech Lead</div><div class="contact-company">Notion</div></div><a class="contact-email" href="mailto:l.obrien@notion.so">l.obrien@notion.so</a></div>
+      <div class="contact-row"><div class="contact-avatar">AK</div><div class="contact-info"><div class="contact-name">Aisha Khan</div><div class="contact-role">HR Manager</div><div class="contact-company">Shopify</div></div><a class="contact-email" href="mailto:a.khan@shopify.com">a.khan@shopify.com</a></div>
+    </div>
+  </div>
+
+  <div id="view-reminders" class="view">
+    <p style="font-size:13px;color:var(--color-text-secondary);margin-bottom:16px">Upcoming interview dates and application deadlines.</p>
+    <div class="reminder-list">
+      <div class="reminder-row urgent"><div class="reminder-date">Jun 19</div><div class="reminder-info"><div class="reminder-company">Vercel — Full-stack Developer</div><div class="reminder-type">Technical interview (Round 2)</div></div><span class="days-badge days-urgent">Tomorrow</span></div>
+      <div class="reminder-row"><div class="reminder-date">Jun 22</div><div class="reminder-info"><div class="reminder-company">Notion — Software Engineer</div><div class="reminder-type">Final round interview</div></div><span class="days-badge days-warn">4 days</span></div>
+      <div class="reminder-row ok"><div class="reminder-date">Jun 28</div><div class="reminder-info"><div class="reminder-company">Shopify — Frontend Dev</div><div class="reminder-type">Application deadline</div></div><span class="days-badge days-ok">10 days</span></div>
+      <div class="reminder-row ok"><div class="reminder-date">Jul 5</div><div class="reminder-info"><div class="reminder-company">Linear — React Developer</div><div class="reminder-type">Follow-up reminder</div></div><span class="days-badge days-ok">17 days</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Add new job</span>
+      <button class="modal-close" onclick="closeModal()"><i class="ti ti-x" aria-hidden="true"></i></button>
+    </div>
+    <div class="form-row">
+      <div class="form-group" style="margin:0"><label>Company</label><input type="text" placeholder="e.g. Stripe"></div>
+      <div class="form-group" style="margin:0"><label>Role</label><input type="text" placeholder="e.g. Frontend Engineer"></div>
+    </div>
+    <div class="form-row" style="margin-top:10px">
+      <div class="form-group" style="margin:0"><label>Salary range</label><input type="text" placeholder="e.g. $80k–$100k"></div>
+      <div class="form-group" style="margin:0"><label>Status</label><select><option>Applied</option><option>Interview</option><option>Offer</option><option>Rejected</option></select></div>
+    </div>
+    <div class="form-group" style="margin-top:10px"><label>Interview date / deadline</label><input type="date"></div>
+    <div class="form-group"><label>Recruiter name</label><input type="text" placeholder="e.g. Jamie Mitchell"></div>
+    <div class="form-group"><label>Recruiter email</label><input type="text" placeholder="e.g. jamie@stripe.com"></div>
+    <div class="form-group"><label>CV version used</label><input type="text" placeholder="e.g. CV_v3_stripe.pdf"></div>
+    <div class="form-group"><label>Notes</label><textarea placeholder="Interview notes, feedback, follow-up actions..."></textarea></div>
+    <div class="modal-footer">
+      <button class="btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn-primary" onclick="closeModal();alert('Job added to your board!')"><i class="ti ti-check" aria-hidden="true"></i> Save job</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+function switchView(id, btn){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('view-'+id).classList.add('active');
+  if(btn) btn.classList.add('active');
+}
+function openModal(){document.getElementById('modal').classList.add('open')}
+function closeModal(){document.getElementById('modal').classList.remove('open')}
+document.getElementById('modal').addEventListener('click',function(e){if(e.target===this)closeModal()});
+function selectTpl(el){document.querySelectorAll('.cv-tpl').forEach(t=>t.classList.remove('selected'));el.classList.add('selected')}
+
+const simulatedJobs=[
+  {company:'Airbnb',role:'Senior React Developer',loc:'Remote (USA)',sal:'$110k–$135k',dead:'Jun 30, 2026',stack:'React, TypeScript, GraphQL'},
+  {company:'GitHub',role:'Frontend Engineer',loc:'San Francisco, CA',sal:'$95k–$120k',dead:'Jul 5, 2026',stack:'React, Ruby on Rails, CSS'}
+];
+let extractIdx=0;
+function simulateExtract(type){
+  const j=simulatedJobs[extractIdx%simulatedJobs.length]; extractIdx++;
+  const res=document.getElementById('extract-result');
+  res.style.display='block';
+  document.getElementById('ex-company').textContent=j.company;
+  document.getElementById('ex-role').textContent=j.role;
+  document.getElementById('ex-loc').textContent=j.loc;
+  document.getElementById('ex-sal').textContent=j.sal;
+  document.getElementById('ex-dead').textContent=j.dead;
+  document.getElementById('ex-stack').textContent=j.stack;
+}
+
+async function callClaude(prompt){
+  try{
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1000,messages:[{role:'user',content:prompt}]})});
+    const d=await r.json();
+    return d.content.map(c=>c.text||'').join('');
+  }catch(e){return 'AI response unavailable in preview mode. In the full app, Gemini or Claude API would generate this content here.'}
+}
+
+async function generateCoverLetter(){
+  const job=document.getElementById('cl-job').value||'Frontend Engineer';
+  const desc=document.getElementById('cl-desc').value||'Build modern web applications';
+  const out=document.getElementById('cl-output');
+  out.textContent='Generating...';
+  const res=await callClaude(`Write a concise, professional cover letter (3 short paragraphs) for a ${job} role. Job description: ${desc}. Be direct and impactful. No placeholders.`);
+  out.textContent=res;
+}
+
+async function generateInterviewQs(){
+  const role=document.getElementById('iq-role').value||'Software Developer';
+  const co=document.getElementById('iq-company').value||'a tech company';
+  const out=document.getElementById('iq-output');
+  out.textContent='Generating...';
+  const res=await callClaude(`List 6 likely interview questions for a ${role} role at ${co}. Include 2 technical, 2 behavioural, and 2 role-specific questions. Format as a numbered list with a one-line tip for each.`);
+  out.textContent=res;
+}
+
+async function estimateSalary(){
+  const role=document.getElementById('sal-role').value||'React Developer';
+  const loc=document.getElementById('sal-loc').value||'USA';
+  const out=document.getElementById('sal-output');
+  out.textContent='Estimating...';
+  const res=await callClaude(`Give a concise salary estimate for a ${role} in ${loc}. Include: junior range, mid range, senior range, and 2 factors that affect pay. Keep it under 120 words.`);
+  out.textContent=res;
+}
+
+async function generateCV(){
+  const out=document.getElementById('cv-output');
+  out.textContent='Generating tailored CV...';
+  const res=await callClaude('Generate a short professional CV summary and skills section for a React/full-stack developer applying to a modern tech company. Include a 3-sentence profile, 6 key skills, and 2 example project bullets. Keep it concise.');
+  out.textContent=res;
+}
+
+new Chart(document.getElementById('pieChart'),{
+  type:'doughnut',
+  data:{labels:['Applied','Interview','Offer','Rejected'],datasets:[{data:[13,6,2,3],backgroundColor:['#7F77DD','#BA7517','#639922','#E24B4A'],borderWidth:2,borderColor:'#fff'}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}
+});
+
+new Chart(document.getElementById('barChart'),{
+  type:'bar',
+  data:{labels:['Week 1','Week 2','Week 3','Week 4','Week 5','Week 6'],datasets:[{label:'Applications',data:[2,5,4,6,4,3],backgroundColor:'#7F77DD',borderRadius:4}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{autoSkip:false}},y:{beginAtZero:true,ticks:{stepSize:2}}}}
+});
+</script>

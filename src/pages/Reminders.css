@@ -1,0 +1,24 @@
+.reminders-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.reminder-list { display: flex; flex-direction: column; gap: 8px; }
+.reminder-row {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--amber);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+.reminder-row.urgent { border-left-color: var(--danger); }
+.reminder-row.ok { border-left-color: var(--teal); }
+.reminder-date { font-size: 12px; font-weight: 500; min-width: 56px; }
+.reminder-info { flex: 1; }
+.reminder-company { font-size: 13px; font-weight: 500; }
+.reminder-type { font-size: 12px; color: var(--text-secondary); }
+.days-badge { font-size: 11px; padding: 3px 8px; border-radius: 20px; font-weight: 500; }
+.days-urgent { background: var(--danger-dim); color: var(--danger); }
+.days-warn { background: var(--amber-dim); color: var(--amber); }
+.days-ok { background: var(--teal-dim); color: var(--teal); }
